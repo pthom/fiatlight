@@ -22,12 +22,18 @@ def run_studio(*, minimal: bool = False, ai: bool = False) -> None:
     """
     import fiatlight as fl
     from fiatlight.fiat_kits.node_packs import minimal_nodes, node_pack
+    from imgui_bundle import hello_imgui
+
+    # The studio has no script of its own: its settings (recent workspaces...) go to the user's config folder,
+    # so that they follow the user whatever the current folder.
+    user_config_folder = hello_imgui.ini_folder_location(hello_imgui.IniFolderType.app_user_config_folder)
+    params = fl.FiatRunParams(settings_folder=user_config_folder + "/fiatlight")
 
     if minimal:
-        fl.run_graph_composer(minimal_nodes(), app_name="fiatlight studio (min)")
+        fl.run_graph_composer(minimal_nodes(), params=params, app_name="fiatlight studio (min)")
         return
     extra = node_pack("ai") if ai else None
-    fl.studio(functions=extra)
+    fl.studio(functions=extra, params=params)
 
 
 def build_parser() -> argparse.ArgumentParser:

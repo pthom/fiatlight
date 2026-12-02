@@ -150,10 +150,11 @@ def get_last_screenshot() -> ImageRgb | None:
 
 
 # ==================================================================================================================
-#                                  _main_python_module_name
+#                                  _main_python_file
 #                      (used to set the window title and settings file name)
 # ==================================================================================================================
-def _main_python_module_name() -> str:
+def _main_python_file() -> pathlib.Path | None:
+    """The file of the `__main__` module, or None (in a notebook, or in Pyodide)."""
     import inspect
 
     frame = inspect.currentframe()
@@ -163,20 +164,34 @@ def _main_python_module_name() -> str:
         if module_name != "__main__":
             frame = frame.f_back
         else:
-            frame_full_file = frame.f_code.co_filename
-            main_python_module_name = pathlib.Path(frame_full_file).stem
-            return main_python_module_name
-    return "fiatlight"
+            frame_full_file = pathlib.Path(frame.f_code.co_filename)
+            return frame_full_file if frame_full_file.is_file() else None
+    return None
 
 
-def _ini_filename_from_app_name(app_name: str) -> str:
+def _main_python_module_name() -> str:
+    main_file = _main_python_file()
+    return main_file.stem if main_file is not None else "fiatlight"
+
+
+def _settings_folder(params: "FiatRunParams") -> str:
+    """params.settings_folder if set, else `fiat_settings/` beside the main script, else in the current folder."""
+    if params.settings_folder is not None:
+        return params.settings_folder
+    main_file = _main_python_file()
+    if main_file is not None:
+        return str(main_file.parent.resolve() / "fiat_settings")
+    return "fiat_settings"
+
+
+def _ini_filename_from_app_name(app_name: str, settings_folder: str) -> str:
     app_name_sane = ""
     for c in app_name:
         if c.isalnum():
             app_name_sane += c
         else:
             app_name_sane += "_"
-    return "fiat_settings/" + app_name_sane + ".ini"
+    return settings_folder + "/" + app_name_sane + ".ini"
 
 
 # Canvas navigation / selection help. Shown in the logo hover-tooltip and in the
@@ -227,6 +242,12 @@ class FiatRunParams:
     # FiatLight specific members
     customizable_graph: bool = False
     delete_settings: bool = False
+
+    # The folder of the settings files (the window layout, the graph, the user inputs).
+    # None: `fiat_settings/` beside the main script (in a notebook: in the current folder).
+    # For an installed app, the user's config folder is a good choice:
+    #     hello_imgui.ini_folder_location(hello_imgui.IniFolderType.app_user_config_folder) + "/my_app"
+    settings_folder: str | None = None
 
     # Capture / automation: run this many frames, then exit (None = run until the user closes
     # the window). Overridden by the FIATLIGHT_EXIT_AFTER_FRAMES env var when left None, so an
@@ -369,7 +390,9 @@ class FiatGui:
             runner_params.app_window_params.window_title = _main_python_module_name()
 
         if len(runner_params.ini_filename) == 0:
-            runner_params.ini_filename = _ini_filename_from_app_name(runner_params.app_window_params.window_title)
+            runner_params.ini_filename = _ini_filename_from_app_name(
+                runner_params.app_window_params.window_title, _settings_folder(params)
+            )
 
         self._runner_params = runner_params
 
