@@ -1661,7 +1661,8 @@ class FunctionsGraphGui:
             if entry is None:
                 continue
             pos = ed.get_node_position(fn_node_gui.node_id())
-            entry["position"] = [pos.x, pos.y]
+            if self._is_placed(pos):
+                entry["position"] = [pos.x, pos.y]
             entry["expand_flags"] = self._save_expand_flags(fn_node_gui)
             entry["focused_function_visible"] = bool(fn_node_gui._focused_function_visible)
         return {"version": self._WORKSPACE_VERSION, **core, "groups": self._save_groups()}
@@ -1672,12 +1673,19 @@ class FunctionsGraphGui:
         groups_json: List[JsonDict] = []
         for grp in self.node_groups:
             pos = ed.get_node_position(grp.node_id())
-            node_size = ed.get_node_size(grp.node_id())
-            grp.group.position = (pos.x, pos.y)
-            # get_node_size spans title strip + rectangle; ed.group() takes the rect only.
-            grp.group.size = (node_size.x, max(0.0, node_size.y - grp._header_height))
+            if self._is_placed(pos):
+                node_size = ed.get_node_size(grp.node_id())
+                grp.group.position = (pos.x, pos.y)
+                # get_node_size spans title strip + rectangle; ed.group() takes the rect only.
+                grp.group.size = (node_size.x, max(0.0, node_size.y - grp._header_height))
             groups_json.append(grp.group.to_json())
         return groups_json
+
+    @staticmethod
+    def _is_placed(pos: ImVec2) -> bool:
+        """False for a node the editor has not drawn yet: its position is (FLT_MAX, FLT_MAX). Saving
+        it would put the node far off the canvas at the next run."""
+        return pos.x != imgui.FLT_MAX
 
     def _load_groups(self, json_data: JsonDict) -> None:
         """Rebuild the classic groups from the workspace JSON, queuing their positions
