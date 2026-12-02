@@ -78,6 +78,11 @@ class AnyDataGuiCallbacks(Generic[DataType]):
     #     - show the custom edition + a collapse button
     edit_collapsible: bool = True
 
+    # edit_is_stateless: True if the `edit` callback draws only the value it receives: no state of its own
+    # (no cache, no value being edited and not yet returned).
+    # If True, a function parameter that uses its default value is editable at once.
+    edit_is_stateless: bool = False
+
     # edit_detachable
     # Set this to True if your custom edition is complex
     # and would benefit from being shown in a separate window

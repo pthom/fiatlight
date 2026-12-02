@@ -1,4 +1,5 @@
 import copy
+import math
 from dataclasses import dataclass
 from enum import Enum
 
@@ -107,6 +108,31 @@ class GuiHeaderLineParams(Generic[DataType]):
     # Width (em) reserved for the label so values line up. Set by the function node to the widest
     # label in the node (capped), so short-name nodes don't leave a big gap. None = config default.
     label_width_em: float | None = None
+
+
+# The badge "(d)" beside the label of a value at its default
+_DEFAULT_BADGE_WIDTH_EM = 1.0
+
+
+def _draw_default_badge(color: ImVec4) -> None:
+    """Draw a small "d" cut out of a disc, one line high, with a tooltip."""
+    line_height = imgui.get_text_line_height()
+    top_left = imgui.get_cursor_screen_pos()
+    imgui.dummy(ImVec2(hello_imgui.em_size(_DEFAULT_BADGE_WIDTH_EM), line_height))
+    fiat_osd.set_widget_tooltip("Using the default value")
+
+    draw_list = imgui.get_window_draw_list()
+    imgui.push_font(None, imgui.get_style().font_size_base * 0.68)
+    text_size = imgui.calc_text_size("d")
+    # ImGui draws text at whole pixels: snap the glyph, then center the disc on it
+    text_pos = ImVec2(
+        math.floor(top_left.x + line_height * 0.45 - text_size.x * 0.5),
+        math.floor(top_left.y + (line_height - text_size.y) * 0.5),
+    )
+    disc_center = ImVec2(text_pos.x + text_size.x * 0.5, text_pos.y + text_size.y * 0.5)
+    draw_list.add_circle_filled(disc_center, line_height * 0.42, imgui.get_color_u32(color))
+    draw_list.add_text(text_pos, imgui.get_color_u32(imgui.Col_.window_bg), "d")
+    imgui.pop_font()
 
 
 class AnyDataWithGui(Generic[DataType]):
@@ -673,6 +699,14 @@ class AnyDataWithGui(Generic[DataType]):
 
     def _gui_edit_header_line(self, params: GuiHeaderLineParams[DataType]) -> bool:
         changed = False
+        # A value at its default gets a badge after the label. With a stateless editor, its widget shows at once,
+        # set to the default: editing it makes the value explicit ("-" returns to the default).
+        is_using_default_value = isinstance(self.value, Unspecified) and not isinstance(
+            params.default_value_if_unspecified, Unspecified
+        )
+        is_editing_default_value = (
+            is_using_default_value and self.can_edit_on_header_line() and self.callbacks.edit_is_stateless
+        )
 
         # NOTE: the edit row is intentionally NOT capped to the node width: it can hold a real
         # editable widget (input_text, slider, ...) which must be free to size the node. Capping
@@ -705,6 +739,11 @@ class AnyDataWithGui(Generic[DataType]):
                     params.status_tooltip,
                     params.label_id_tooltip,
                 )
+                # The badge's room is kept on every row, so that the widgets stay aligned
+                if is_using_default_value:
+                    _draw_default_badge(label_color)
+                else:
+                    imgui.dummy(ImVec2(hello_imgui.em_size(_DEFAULT_BADGE_WIDTH_EM), 0))
             # Expand button
             if self.can_collapse_edit(params.is_expand_disabled):
                 self._show_collapse_button()
@@ -719,13 +758,20 @@ class AnyDataWithGui(Generic[DataType]):
                         text_colored_no_wrap(
                             get_fiat_config().style.color_as_vec4(FiatColorType.ValueUnspecified), "Unspecified"
                         )
+                    elif is_editing_default_value:
+                        assert self.callbacks.edit is not None  # make mypy happy
+                        with imgui_ctx.begin_vertical("callback_edit"):
+                            changed, new_value = self.callbacks.edit(params.default_value_if_unspecified)
+                        if changed:
+                            self.value = new_value  # the value is now explicit
                     else:
-                        text_colored_no_wrap(
-                            get_fiat_config().style.color_as_vec4(FiatColorType.ParameterValueUsingDefault),
-                            "Default value: ",
-                        )
+                        # The badge after the label tells that this is the default value
                         as_str = self.datatype_value_to_str(params.default_value_if_unspecified)
-                        text_maybe_truncated(as_str, get_fiat_config().style.str_truncation.present_header_line)
+                        text_maybe_truncated(
+                            as_str,
+                            get_fiat_config().style.str_truncation.present_header_line,
+                            color=get_fiat_config().style.color_as_vec4(FiatColorType.ParameterValueUsingDefault),
+                        )
                 elif isinstance(self.value, Error):
                     text_colored_no_wrap(get_fiat_config().style.color_as_vec4(FiatColorType.ValueWithError), "Error")
                 else:  # if isinstance(self.value, (Invalid, DataType))
@@ -778,8 +824,8 @@ class AnyDataWithGui(Generic[DataType]):
             if params.show_clipboard_button:
                 self._show_copy_to_clipboard_button()
             # Reset to unspecified or to default value
-            if self._can_set_unspecified_or_default:
-                if self._show_set_unspecified_or_default_button():
+            if self._can_set_unspecified_or_default and not is_editing_default_value:
+                if self._show_set_unspecified_or_default_button(params.default_value_if_unspecified):
                     changed = True
             # suffix_gui
             if params.suffix_gui is not None:
@@ -795,7 +841,10 @@ class AnyDataWithGui(Generic[DataType]):
 
         return changed
 
-    def _show_set_unspecified_or_default_button(self) -> bool:
+    def _show_set_unspecified_or_default_button(self, default_value_if_unspecified: DataType | Unspecified) -> bool:
+        default_str: str | None = None  # the parameter's default value, if any
+        if not isinstance(default_value_if_unspecified, Unspecified):
+            default_str = self.datatype_value_to_str(default_value_if_unspecified)
         can_set_default_value = False
         warn_no_default_provider = False
         can_set_unspecified = False
@@ -813,13 +862,20 @@ class AnyDataWithGui(Generic[DataType]):
             if imgui.button(icons_fontawesome_6.ICON_FA_SQUARE_MINUS):
                 self.value = UnspecifiedValue
                 changed = True
-            fiat_osd.set_widget_tooltip("Reset to unspecified")
+            if default_str is not None:
+                fiat_osd.set_widget_tooltip(f"Reset to the default value ({default_str})")
+            else:
+                fiat_osd.set_widget_tooltip("Reset to unspecified")
         if can_set_default_value:
             if imgui.button(icons_fontawesome_6.ICON_FA_SQUARE_PLUS):
                 assert self.can_construct_default_value()
                 self.value = self.construct_default_value()
                 changed = True
-            fiat_osd.set_widget_tooltip("Set to default value")
+            if default_str is not None:
+                fiat_osd.set_widget_tooltip(f"Edit (starts at the default value: {default_str})")
+            elif imgui.is_item_hovered():  # constructing the type's default may be costly
+                start_str = self.datatype_value_to_str(self.construct_default_value())
+                fiat_osd.set_widget_tooltip(f"Set a value (starts at {start_str})")
         if warn_no_default_provider:
             imgui.text_colored(
                 get_fiat_config().style.color_as_vec4(FiatColorType.Invalid),

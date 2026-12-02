@@ -28,6 +28,7 @@ _CALLBACK_FIELDS: frozenset[str] = frozenset(
         "present_detachable",
         "edit",
         "edit_collapsible",
+        "edit_is_stateless",
         "edit_detachable",
         "default_value_provider",
         "on_change",
@@ -56,6 +57,7 @@ def make_simple_gui(
     # ---- Edition
     edit: Callable[[Any], tuple[bool, Any]] | None = None,
     edit_collapsible: bool | None = None,
+    edit_is_stateless: bool | None = None,
     edit_detachable: bool | None = None,
     # ---- Default value
     default: Callable[[], Any] | None = None,
@@ -93,6 +95,7 @@ def make_simple_gui(
         "present_detachable": present_detachable,
         "edit": edit,
         "edit_collapsible": edit_collapsible,
+        "edit_is_stateless": edit_is_stateless,
         "edit_detachable": edit_detachable,
         "default_value_provider": default_value_provider,
         "on_change": on_change,
@@ -149,6 +152,7 @@ def register_callbacks(
     # ---- Edition
     edit: Callable[[Any], tuple[bool, Any]] | None = None,
     edit_collapsible: bool | None = None,
+    edit_is_stateless: bool | None = None,
     edit_detachable: bool | None = None,
     # ---- Default value
     default: Callable[[], Any] | None = None,
@@ -183,6 +187,7 @@ def register_callbacks(
         present_detachable=present_detachable,
         edit=edit,
         edit_collapsible=edit_collapsible,
+        edit_is_stateless=edit_is_stateless,
         edit_detachable=edit_detachable,
         default=default,
         default_value_provider=default_value_provider,

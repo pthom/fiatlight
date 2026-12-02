@@ -26,6 +26,7 @@ class EnumWithGui(AnyDataWithGui[Enum]):
         self.callbacks.on_heartbeat = None
         self.callbacks.present_collapsible = False
         self.callbacks.edit_collapsible = False
+        self.callbacks.edit_is_stateless = True
 
     def _enum_value_label(self, enum_value: Enum) -> str:
         if hasattr(self.enum_type, "use_value_as_label"):

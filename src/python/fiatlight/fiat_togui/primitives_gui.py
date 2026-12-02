@@ -98,6 +98,7 @@ class IntWithGui(AnyDataWithGui[int]):
         self.callbacks.on_fiat_attributes_changed = self._handle_fiat_attrs
         self.callbacks.present_collapsible = False
         self.callbacks.edit_collapsible = False
+        self.callbacks.edit_is_stateless = True
 
     @staticmethod
     def possible_fiat_attributes() -> PossibleFiatAttributes | None:
@@ -335,6 +336,7 @@ class FloatWithGui(AnyDataWithGui[float]):
         self.callbacks.on_fiat_attributes_changed = self._handle_fiat_attrs
         self.callbacks.present_collapsible = False
         self.callbacks.edit_collapsible = False
+        self.callbacks.edit_is_stateless = True
 
     @staticmethod
     def possible_fiat_attributes() -> PossibleFiatAttributes | None:
@@ -558,6 +560,7 @@ class BoolWithGui(AnyDataWithGui[bool]):
         self.callbacks.on_fiat_attributes_changed = self._handle_fiat_attrs
         self.callbacks.present_collapsible = False
         self.callbacks.edit_collapsible = False
+        self.callbacks.edit_is_stateless = True
 
     @staticmethod
     def possible_fiat_attributes() -> PossibleFiatAttributes | None:
@@ -721,6 +724,7 @@ class ColorRgbWithGui(AnyDataWithGui[ColorRgb]):
         self.callbacks.present_collapsible = False
         self.callbacks.edit = _edit_color_rgb
         self.callbacks.edit_collapsible = False
+        self.callbacks.edit_is_stateless = True
 
 
 class ColorRgbaWithGui(AnyDataWithGui[ColorRgba]):
@@ -735,6 +739,7 @@ class ColorRgbaWithGui(AnyDataWithGui[ColorRgba]):
         self.callbacks.present_collapsible = False
         self.callbacks.edit = _edit_color_rgba
         self.callbacks.edit_collapsible = False
+        self.callbacks.edit_is_stateless = True
 
 
 class ColorRgbaFloatWithGui(AnyDataWithGui[ColorRgbaFloat]):
@@ -749,6 +754,7 @@ class ColorRgbaFloatWithGui(AnyDataWithGui[ColorRgbaFloat]):
         self.callbacks.present_collapsible = False
         self.callbacks.edit = _edit_color_rgba_float
         self.callbacks.edit_collapsible = False
+        self.callbacks.edit_is_stateless = True
 
 
 class ColorRgbFloatWithGui(AnyDataWithGui[ColorRgbFloat]):
@@ -763,6 +769,7 @@ class ColorRgbFloatWithGui(AnyDataWithGui[ColorRgbFloat]):
         self.callbacks.present = _present_color_rgb_float_gui
         self.callbacks.present_collapsible = False
         self.callbacks.edit_collapsible = False
+        self.callbacks.edit_is_stateless = True
         self.callbacks.present_collapsible = False
 
 
