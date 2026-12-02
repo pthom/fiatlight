@@ -125,6 +125,9 @@ class FunctionsGraphGui:
     _DUPLICATE_GAP_EM = 2.0
     # Marker key in the clipboard JSON, so paste only accepts payloads we produced.
     _CLIPBOARD_MARKER = "fiatlight/nodes"
+    # Whether the clipboard holds nodes, read when a menu opens (enables "Paste"). Reading the
+    # clipboard every frame makes GLFW log an error each frame when it holds no text.
+    _can_paste_as_text: bool = False
 
     _is_canvas_hovered: bool = False
 
@@ -585,7 +588,9 @@ class FunctionsGraphGui:
             self.duplicate_selection()
         if imgui.menu_item_simple("Copy selection", "Ctrl+C", False, has_selection):
             self.copy_selection()
-        if imgui.menu_item_simple("Paste", "Ctrl+V", False, self._clipboard_has_nodes()):
+        if imgui.is_window_appearing():
+            self._can_paste_as_text = self._clipboard_has_nodes()
+        if imgui.menu_item_simple("Paste", "Ctrl+V", False, self._can_paste_as_text):
             self.paste()
         if imgui.menu_item_simple("Delete selected nodes", "", False, has_selection):
             self.delete_selected_nodes()
