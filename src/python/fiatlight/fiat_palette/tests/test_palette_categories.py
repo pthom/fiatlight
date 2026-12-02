@@ -62,3 +62,27 @@ def test_add_fiat_tags_merges_without_duplicates() -> None:
 
     add_fiat_tags(f, "b", "a", "cv2")
     assert getattr(f, "fiat_tags") == ["a", "b", "cv2"]
+
+
+class _CameraNode(fl.FunctionWithGui):
+    """A FunctionWithGui subclass built on a bound method, as a node with state."""
+
+    fiat_tags = ["camera"]
+    fiat_category = "image"
+
+    def __init__(self) -> None:
+        super().__init__(self.grab)
+
+    def grab(self, exposure: float = 1.0) -> float:
+        return exposure
+
+
+def test_function_with_gui_subclass_in_palette() -> None:
+    p = FunctionPalette()
+    p.add_function(_CameraNode)
+    (fi,) = p._functions
+    assert fi.tags == ["camera"]
+    assert fi.category == "image"
+    # A saved workspace resolves the node by its function_ref, and gets a new instance
+    node = p.factor_function_from_ref(fi.function_ref)
+    assert isinstance(node, _CameraNode)

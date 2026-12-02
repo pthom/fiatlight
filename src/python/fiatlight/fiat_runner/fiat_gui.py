@@ -1132,7 +1132,7 @@ def _fiat_run_composition(
 
 
 def run_graph_composer(
-    functions: List[Function],
+    functions: List[Function | type[FunctionWithGui]],
     initial_graph: FunctionsGraph | None = None,
     params: FiatRunParams | None = None,
     app_name: str | None = None,
@@ -1144,6 +1144,8 @@ def run_graph_composer(
     - functions: list of functions exposed in the palette. Each must carry
                  `fiat_tags` (set via `@fl.with_fiat_attributes(...)` or
                  `fl.add_fiat_attributes(...)`).
+                 The list may also hold FunctionWithGui subclasses, whose constructor
+                 takes no argument (e.g. a node with a custom GUI or state).
     - initial_graph: optional starter wiring. If None, the composer starts
                      with an empty graph.
     - params, app_name, top_most: same meaning as in `run()`.
@@ -1166,7 +1168,7 @@ def run_graph_composer(
 
 
 def studio(
-    functions: List[Function] | None = None,
+    functions: List[Function | type[FunctionWithGui]] | None = None,
     params: FiatRunParams | None = None,
     app_name: str | None = None,
     top_most: bool = False,
@@ -1176,7 +1178,8 @@ def studio(
     Launches the graph composer with a palette of all available built-in node
     packs (image / math / text : the image pack needs opencv; packs whose
     dependencies are missing are skipped). Drag nodes onto the canvas to build a
-    live function graph. Pass `functions` to add your own nodes to the palette.
+    live function graph. Pass `functions` to add your own nodes to the palette
+    (functions, or FunctionWithGui subclasses whose constructor takes no argument).
     """
     from fiatlight.fiat_kits.node_packs import default_nodes
 

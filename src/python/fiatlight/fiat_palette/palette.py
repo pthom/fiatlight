@@ -182,19 +182,26 @@ class FunctionPalette:
     def __init__(self) -> None:
         self._functions = []
 
-    def add_function_list(self, fn_list: list[Function]) -> None:
+    def add_function_list(self, fn_list: list[Function | type[FunctionWithGui]]) -> None:
         import copy
 
         for f in fn_list:
             f_copy = copy.copy(f)
             self.add_function(f_copy)
 
-    def add_function(self, fn: Function) -> None:
+    def add_function(self, fn: Function | type[FunctionWithGui]) -> None:
+        """Add a function, or a FunctionWithGui subclass (its constructor takes no argument; its tags
+        and category are class attributes, `fiat_tags` and `fiat_category`)."""
         tags = _read_fiat_tags(fn)
         category = _read_fiat_category(fn)
 
-        def factory() -> FunctionWithGui:
-            return FunctionWithGui(fn)
+        factory: FunctionWithGuiFactory
+        if isinstance(fn, type) and issubclass(fn, FunctionWithGui):
+            factory = fn
+        else:
+
+            def factory() -> FunctionWithGui:
+                return FunctionWithGui(fn)
 
         self._add_function_factory(factory, tags, category)
 
