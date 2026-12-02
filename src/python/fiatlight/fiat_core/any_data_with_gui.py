@@ -766,7 +766,7 @@ class AnyDataWithGui(Generic[DataType]):
                             self.value = new_value  # the value is now explicit
                     else:
                         # The badge after the label tells that this is the default value
-                        as_str = self.datatype_value_to_str(params.default_value_if_unspecified)
+                        as_str = self._default_value_to_str(params.default_value_if_unspecified)
                         text_maybe_truncated(
                             as_str,
                             get_fiat_config().style.str_truncation.present_header_line,
@@ -841,10 +841,15 @@ class AnyDataWithGui(Generic[DataType]):
 
         return changed
 
+    def _default_value_to_str(self, value: DataType) -> str:
+        """The value as a string, or '""' when it shows as nothing (an empty string)"""
+        as_str = self.datatype_value_to_str(value)
+        return as_str if as_str != "" else '""'
+
     def _show_set_unspecified_or_default_button(self, default_value_if_unspecified: DataType | Unspecified) -> bool:
         default_str: str | None = None  # the parameter's default value, if any
         if not isinstance(default_value_if_unspecified, Unspecified):
-            default_str = self.datatype_value_to_str(default_value_if_unspecified)
+            default_str = self._default_value_to_str(default_value_if_unspecified)
         can_set_default_value = False
         warn_no_default_provider = False
         can_set_unspecified = False
@@ -874,7 +879,7 @@ class AnyDataWithGui(Generic[DataType]):
             if default_str is not None:
                 fiat_osd.set_widget_tooltip(f"Edit (starts at the default value: {default_str})")
             elif imgui.is_item_hovered():  # constructing the type's default may be costly
-                start_str = self.datatype_value_to_str(self.construct_default_value())
+                start_str = self._default_value_to_str(self.construct_default_value())
                 fiat_osd.set_widget_tooltip(f"Set a value (starts at {start_str})")
         if warn_no_default_provider:
             imgui.text_colored(

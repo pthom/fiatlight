@@ -9,9 +9,10 @@ Suggested checks:
 3. `label` (a str, default "cell") and `offset` (an Optional) show their default in grey,
    with the badge and a "+": their editors keep a state of their own (`edit_is_stateless` is False).
    Hover "+": "Edit (starts at the default value: cell)".
-4. `comment` (a str, default ""): same as `label`, with an empty default.
-5. `gain` (a float) and `name` (a str) have no default: "Unspecified", and a "+".
-   Hover "+": "Set a value (starts at 0)". The function runs once both are set.
+4. `comment` (a str, default ""): same as `label`; its empty default shows as "" in grey.
+5. `gain` (a float), `name` and `title` (str, `title` keyword-only, last) have no default:
+   "Unspecified", and a "+". Hover "+": "Set a value (starts at 0)", or (starts at "") for a str.
+   The function runs once all three are set.
 """
 
 from enum import Enum
@@ -35,8 +36,10 @@ def measure(
     label: str = "cell",
     comment: str = "",
     offset: float | None = None,
+    *,
+    title: str,
 ) -> str:
-    return f"{name} {label}: gain={gain}, {load_ohm:.1f} ohm, n={n}, {mode.name}, {verbose=}, {comment=}, {offset=}"
+    return f"{title} {name} {label}: gain={gain}, {load_ohm:.1f} ohm, n={n}, {mode.name}, {verbose=}, {comment=}, {offset=}"
 
 
 fl.run(measure, app_name="usability_param_default")
