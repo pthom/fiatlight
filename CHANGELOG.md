@@ -1,5 +1,46 @@
 # Changelog
 
+## v0.8.1 (2026-12-03)
+
+A reliability release.
+
+### Install
+
+- `pip install fiatlight` alone now works: numpy and Pillow are core dependencies
+  (they came only with the `[full]` extra)
+- Requires imgui-bundle >= 1.93.100, which fixes the first-run layout (overlapping nodes)
+  and the restart that stretched dataclass rows
+- Requires Python >= 3.11 (as imgui-bundle >= 1.93.100)
+
+### New
+
+- `fl.stop_requested()`: inside a stoppable async function, True once the user clicked the
+  node's Stop button. It works for a method of a `FunctionWithGui` subclass, and each node has
+  its own flag. The attribute `invoke_async_shall_stop` still works for plain functions
+- `fl.studio(functions=...)` and `fl.run_graph_composer(...)` accept `FunctionWithGui` subclasses
+  (constructor without argument), besides functions
+- `FiatRunParams.settings_folder`: where the settings are saved
+- A parameter at its default value shows its widget at once (int, float, bool, colors, enums),
+  and a "d" badge after its label tells it uses the default. Custom types opt in with
+  `edit_is_stateless=True`
+
+### Changed
+
+- The settings (`fiat_settings/`) are saved beside the main script, not in the current folder
+  (in a notebook: the current folder, as before)
+- The studio (`python -m fiatlight`, `fiatlight_studio`) saves its settings in the user's config
+  folder, so its recent workspaces follow the user
+- The "-" and "+" buttons of a parameter say which value they give ("Reset to the default
+  value (10)", "Set a value (starts at 0)")
+
+### Fixed
+
+- An async node no longer shows "Refresh needed!" while it runs
+- A run that exits before the graph is drawn no longer saves the nodes off the canvas
+  (the next run showed an empty graph)
+- The Graph menu reads the clipboard once when it opens (GLFW logged an error each frame when
+  the clipboard held no text)
+
 ## v0.8.0 (2026-08-14)
 
 A major release centered on the interactive graph composer ("studio"): build image-processing
