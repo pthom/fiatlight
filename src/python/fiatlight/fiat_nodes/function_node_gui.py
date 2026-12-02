@@ -536,16 +536,13 @@ class FunctionNodeGui:
                 fn_with_gui = self._function_node.function_with_gui
                 if not fn_with_gui.invoke_async_stoppable:
                     return
-                fn = fn_with_gui._f_impl
-                assert fn is not None
-                is_stopping = fiatlight.get_fiat_attribute(fn, "invoke_async_shall_stop", False)
-                if is_stopping:
+                if fn_with_gui.async_stop_requested:
                     imgui.text("Stopping...")
                     if imgui.button("Cancel"):
-                        fiatlight.set_fiat_attribute(fn, "invoke_async_shall_stop", False)
+                        fn_with_gui.set_async_stop_requested(False)
                 else:
                     if imgui.button("Stop"):
-                        fiatlight.set_fiat_attribute(fn, "invoke_async_shall_stop", True)
+                        fn_with_gui.set_async_stop_requested(True)
 
             show_async_stop_button()
 

@@ -6,7 +6,7 @@ from .param_with_gui import (
     ParamWithGui,
 )
 from .output_with_gui import OutputWithGui
-from .function_with_gui import FunctionWithGui
+from .function_with_gui import FunctionWithGui, stop_requested
 from .gui_node import GuiNode
 from .markdown_node import MarkdownNode
 from .function_node import FunctionNode, FunctionNodeLink
@@ -22,6 +22,7 @@ __all__ = [
     # from function_with_gui
     "OutputWithGui",
     "FunctionWithGui",
+    "stop_requested",
     # from param_with_gui
     "ParamKind",
     "ParamWithGui",

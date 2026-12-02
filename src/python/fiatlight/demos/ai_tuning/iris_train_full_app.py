@@ -37,7 +37,9 @@ import numpy as np
 from pydantic import BaseModel
 import fiatlight as fl
 import logging
-import matplotlib; matplotlib.use("Agg")  # this is needed to render the plots in the GUI # noqa
+import matplotlib
+
+matplotlib.use("Agg")  # this is needed to render the plots in the GUI # noqa
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 from imgui_bundle import imgui
@@ -189,8 +191,7 @@ def gui_perform_training() -> None:
     # Training loop
     for epoch in range(GLOBALS.hyper_params.num_epochs):
         # Check if the user wants to stop the training
-        if hasattr(gui_perform_training, "invoke_async_shall_stop") and gui_perform_training.invoke_async_shall_stop:
-            gui_perform_training.invoke_async_shall_stop = False  # reset the flag
+        if fl.stop_requested():
             break
 
         GLOBALS.model.train()

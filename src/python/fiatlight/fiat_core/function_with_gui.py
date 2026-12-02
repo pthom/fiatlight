@@ -15,6 +15,30 @@ from typing import Any, List, final, Callable, Optional, Type, TypeAlias
 from dataclasses import dataclass
 
 import logging
+import threading
+
+
+class _RunningFunctionPerThread(threading.local):
+    """The FunctionWithGui whose function runs in the current thread, or None.
+
+    One instance serves all threads, but each thread reads and writes its own value:
+    two async nodes running at once each see their own node.
+    """
+
+    function_with_gui: "FunctionWithGui | None" = None
+
+
+_running_function_per_thread = _RunningFunctionPerThread()
+
+
+def stop_requested() -> bool:
+    """Return True once the user clicked the Stop button of the node whose function is running.
+
+    Call it inside a function with `invoke_async=True, invoke_async_stoppable=True`, typically in
+    its main loop, and return early when it is True. Outside such a function, it returns False.
+    """
+    function_with_gui = _running_function_per_thread.function_with_gui
+    return function_with_gui is not None and function_with_gui.async_stop_requested
 
 
 def _derive_function_ref(fn: Callable[..., Any]) -> str:
@@ -193,19 +217,24 @@ class FunctionWithGui:
     invoke_async: bool = False
 
     # invoke_async_stoppable: if true a GUI button will be displayed to stop the async function while it is running.
-    # In this case, the function body should periodically check whether it should stop,
-    # by checking the value of the flag `invoke_async_shall_stop`
-    # (which is added to the function object by FiatLight)
+    # In this case, the function body should periodically call `fl.stop_requested()`, and return early when it is True.
     #
     # Example:
+    #    @fl.with_fiat_attributes(invoke_async=True, invoke_async_stoppable=True)
     #    def my_async_function():
     #         ...
     #         while some_condition:  # inner loop of the function processing
-    #             if hasattr(my_async_function, "invoke_async_shall_stop") and my_async_function.invoke_async_shall_stop:
-    #                 my_async_function.invoke_async_shall_stop = False  # reset the flag
+    #             if fl.stop_requested():
     #                 break
     #        ...  # continue the function processing
+    #
+    # (Older code reads the attribute `invoke_async_shall_stop` that the Stop button sets on the function,
+    #  and resets it. It still works, except for a bound method, which refuses the attribute.)
     invoke_async_stoppable: bool = False
+
+    # async_stop_requested: set by the node's Stop button, cleared at each call of the function.
+    # The running function reads it with `fl.stop_requested()`.
+    async_stop_requested: bool = False
 
     # invoke_manually: if true, the function will be called only if the user clicks on the "invoke" button
     # (if inputs were changed, a "Refresh needed" label will be displayed)
@@ -708,14 +737,14 @@ class FunctionWithGui:
             return
 
         try:
-            fn_output = self._f_impl(*positional_only_values, **keyword_values)
+            fn_output = self._call_function(positional_only_values, keyword_values)
 
             if fn_output is None and not self._can_emit_none_output():
                 msg = f"Function {self.function_name} returned None, which is not allowed"
                 logging.warning(msg)
                 # If you are trying to debug and find the root cause of your problem,
                 # be informed that a user was just called a few lines before, with this call:
-                #     fn_output = self._f_impl(*positional_only_values, **keyword_values)
+                #     fn_output = self._call_function(positional_only_values, keyword_values)
                 # This user function returned none and this was not expected.
                 # In the debugger, look at self.name to know which function this was.
                 raise ValueError(msg)
@@ -752,6 +781,25 @@ class FunctionWithGui:
                     output_with_gui.data_with_gui.value = ErrorValue
 
         self._dirty = False
+
+    def set_async_stop_requested(self, value: bool) -> None:
+        """Set by the node's Stop button. Also sets the attribute `invoke_async_shall_stop` on the function,
+        for older code that reads it."""
+        self.async_stop_requested = value
+        try:
+            setattr(self._f_impl, "invoke_async_shall_stop", value)
+        except AttributeError:
+            pass  # A bound method refuses attributes: its code reads `fl.stop_requested()`
+
+    def _call_function(self, positional_only_values: List[Any], keyword_values: dict[str, Any]) -> Any:
+        """Call the function, so that `stop_requested()` inside it reads this node's flag."""
+        assert self._f_impl is not None
+        self.async_stop_requested = False
+        _running_function_per_thread.function_with_gui = self
+        try:
+            return self._f_impl(*positional_only_values, **keyword_values)
+        finally:
+            _running_function_per_thread.function_with_gui = None
 
     def on_exit(self) -> None:
         """Called when the application is exiting

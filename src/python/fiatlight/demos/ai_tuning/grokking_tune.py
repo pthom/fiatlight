@@ -161,8 +161,7 @@ def perform_training(learn_parameters: LearnParameters) -> None:
     test_acc_history = []
 
     for epoch in range(learn_parameters.NB_EPOCHS):
-        if fl.get_fiat_attribute(perform_training, "invoke_async_shall_stop", False):
-            fl.set_fiat_attribute(perform_training, "invoke_async_shall_stop", False)
+        if fl.stop_requested():
             break
 
         # Training phase

@@ -6,6 +6,7 @@ from fiatlight.fiat_core import (
     FiatToGuiException,
     GuiNode,
     MarkdownNode,
+    stop_requested,
 )
 from fiatlight.fiat_runner import (
     run,
@@ -80,6 +81,7 @@ __all__ = [
     "FiatToGuiException",
     "GuiNode",
     "MarkdownNode",
+    "stop_requested",
     # from to_gui
     "any_type_to_gui",
     "to_data_with_gui",

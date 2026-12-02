@@ -23,7 +23,9 @@ from sklearn.preprocessing import StandardScaler
 import numpy as np
 import fiatlight as fl
 import logging
-import matplotlib; matplotlib.use("Agg")  # this is needed to render the plots in the GUI # noqa
+import matplotlib
+
+matplotlib.use("Agg")  # this is needed to render the plots in the GUI # noqa
 import matplotlib.pyplot as plt
 
 
@@ -153,8 +155,7 @@ def perform_training(
     # Training loop
     for epoch in range(hyper_params.num_epochs):
         # Check if the user wants to stop the training
-        if hasattr(perform_training, "invoke_async_shall_stop") and perform_training.invoke_async_shall_stop:
-            perform_training.invoke_async_shall_stop = False  # reset the flag
+        if fl.stop_requested():
             break
 
         model.train()
