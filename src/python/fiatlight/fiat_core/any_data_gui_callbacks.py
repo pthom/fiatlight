@@ -47,7 +47,8 @@ class AnyDataGuiCallbacks(Generic[DataType]):
 
     # present_collapsible:
     # Set this to False if your custom presentation is small and fits in one line
-    # (i.e. it does not need to be collapsible)
+    # (i.e. it does not need to be collapsible). It is then drawn on the header line, beside the copy button:
+    # give its widgets an explicit width that leaves them room, e.g. (hello_imgui.em_size(6), 0).
     # If True, the gui presentation will either:
     #     - show present_str + an expand button
     #     - show the custom presentation + a collapse button
