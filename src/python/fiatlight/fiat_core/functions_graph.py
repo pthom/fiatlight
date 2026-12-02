@@ -650,8 +650,12 @@ class FunctionsGraph:
         return unique[0]
 
     def shall_display_refresh_needed_label(self) -> bool:
-        """Returns True if any function node shall display a "Refresh needed" label"""
-        r = any(fn.function_with_gui.shall_display_refresh_needed_label() for fn in self.functions_nodes)
+        """Returns True if any function node shall display a "Refresh needed" label
+        (a node running asynchronously is already being refreshed)"""
+        r = any(
+            fn.function_with_gui.shall_display_refresh_needed_label() and not fn.is_running_async()
+            for fn in self.functions_nodes
+        )
         return r
 
     class _Serialization_Section:  # Dummy class to create a section in the IDE # noqa

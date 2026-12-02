@@ -893,14 +893,14 @@ class FunctionNodeGui:
                     if imgui.button("Call manually"):
                         self.invoke()
                     imgui.spring()
+                elif self._function_node.is_running_async():
+                    # The title bar shows the spinner and the Stop button
+                    imgui.spring()
                 elif fn_with_gui.is_dirty():
                     imgui.spring()
-                    is_running_async = self._function_node.is_running_async()
-                    imgui.begin_disabled(is_running_async)
                     if imgui.button(icons_fontawesome_6.ICON_FA_ROTATE, btn_size):
                         self.invoke()
                     fiat_osd.set_widget_tooltip("Refresh needed! Click to refresh.")
-                    imgui.end_disabled()
 
                     imgui.text(icons_fontawesome_6.ICON_FA_TRIANGLE_EXCLAMATION + " Refresh needed!")
                     fiat_osd.set_widget_tooltip("Refresh needed!")
