@@ -40,6 +40,8 @@ A reliability release.
   (the next run showed an empty graph)
 - The Graph menu reads the clipboard once when it opens (GLFW logged an error each frame when
   the clipboard held no text)
+- An async node running Python code no longer halves the frame rate: while the GUI runs,
+  fiatlight sets the GIL switch interval to 1 ms (unless the program changed Python's default)
 
 ## v0.8.0 (2026-08-14)
 

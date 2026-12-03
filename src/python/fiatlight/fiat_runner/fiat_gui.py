@@ -17,10 +17,12 @@ from imgui_bundle import immapp, imgui, portable_file_dialogs as pfd, imgui_node
 from typing import Any, Callable
 from imgui_bundle import hello_imgui, ImVec2, ImVec4, immvision, imgui_md
 
+import contextlib
 import json
 import logging
 import pathlib
-from typing import List, Tuple
+import sys
+from typing import Iterator, List, Tuple
 
 ImGuiTheme_ = hello_imgui.ImGuiTheme_
 
@@ -224,6 +226,29 @@ _CANVAS_HELP_MD = """
 * **`Alt` + left-drag on background** : Rubber-band select links.
 * **`Ctrl` + left-drag (rubber-band)** : Keep the current selection while lassoing.
 """
+
+
+# ==================================================================================================================
+#                                  GIL switch interval
+# ==================================================================================================================
+# The GUI thread releases the GIL several times per frame. Each time, a busy async node may keep it
+# for up to the switch interval: Python's default (5 ms) halves the frame rate, 1 ms keeps it.
+_PYTHON_DEFAULT_SWITCH_INTERVAL_S = 0.005
+_GUI_SWITCH_INTERVAL_S = 0.001
+
+
+@contextlib.contextmanager
+def _gui_switch_interval() -> Iterator[None]:
+    """Use a 1 ms GIL switch interval while the GUI runs, unless the user changed Python's default."""
+    previous = sys.getswitchinterval()
+    shall_change = previous == _PYTHON_DEFAULT_SWITCH_INTERVAL_S
+    if shall_change:
+        sys.setswitchinterval(_GUI_SWITCH_INTERVAL_S)
+    try:
+        yield
+    finally:
+        if shall_change:
+            sys.setswitchinterval(previous)
 
 
 # ==================================================================================================================
@@ -515,12 +540,14 @@ class FiatGui:
 
     def run(self) -> None:
         runner_params, addons = self._setup_runner()
-        immapp.run(runner_params, addons)
+        with _gui_switch_interval():
+            immapp.run(runner_params, addons)
 
     async def run_async(self) -> None:
         """Run the FiatGui asynchronously. Use this for async workflows or notebook integration."""
         runner_params, addons = self._setup_runner()
-        await immapp.run_async(runner_params, addons)
+        with _gui_switch_interval():
+            await immapp.run_async(runner_params, addons)
 
     def _store_final_app_window_screenshot(self) -> None:
         global _LAST_SCREENSHOT
